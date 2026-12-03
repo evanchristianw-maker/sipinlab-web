@@ -1,14 +1,32 @@
 <script setup>
-import { useRouter } from 'vue-router'
+import { computed } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/base/AppIcon.vue'
-import StatusBadge from '@/components/base/StatusBadge.vue'
 
-defineProps({ title: { type: String, default: '' } })
-const emit = defineEmits(['toggle-menu'])
+defineProps({
+  title: { type: String, default: '' },
+})
+defineEmits(['toggle-menu'])
+
+const route = useRoute()
 const router = useRouter()
 
 // Sementara memakai data tetap. Pada Modul 6 diganti data dari store Pinia.
 const user = { name: 'Admin Laboratorium', role: 'admin' }
+
+const breadcrumbs = computed(() => {
+  const matched = route.matched
+    .filter((item) => item.meta?.title)
+    .map((item) => ({
+      title: item.meta.title,
+      path: item.path,
+    }))
+
+  if (route.path !== '/') {
+    return [{ title: 'Dasbor', path: '/' }, ...matched]
+  }
+  return matched
+})
 
 function keluar() {
   router.push({ name: 'login' })
@@ -17,18 +35,34 @@ function keluar() {
 
 <template>
   <header class="topbar">
-    <button class="menu-btn" aria-label="Buka menu" @click="emit('toggle-menu')">
-      <AppIcon name="menu" />
-    </button>
-    <h2 class="title">{{ title }}</h2>
-    <div class="user">
-      <div class="user-info">
-        <strong>{{ user.name }}</strong>
-        <StatusBadge :value="user.role" />
+    <div class="left">
+      <button type="button" class="menu-btn" aria-label="Buka menu" @click="$emit('toggle-menu')">
+        <AppIcon name="menu" />
+      </button>
+      <div class="title-group">
+        <h1>{{ title }}</h1>
+        <nav v-if="breadcrumbs.length" class="breadcrumb" aria-label="Breadcrumb">
+          <template v-for="(crumb, index) in breadcrumbs" :key="crumb.path">
+            <span v-if="index > 0" class="sep">/</span>
+            <RouterLink v-if="index < breadcrumbs.length - 1" :to="crumb.path" class="crumb-link">
+              {{ crumb.title }}
+            </RouterLink>
+            <span v-else class="crumb-current">{{ crumb.title }}</span>
+          </template>
+        </nav>
       </div>
-      <div class="avatar" aria-hidden="true">{{ user.name.charAt(0) }}</div>
-      <button class="logout" title="Keluar" @click="keluar">
-        <AppIcon name="logout" />
+    </div>
+
+    <div class="right">
+      <div class="user">
+        <div class="user-info">
+          <strong>{{ user.name }}</strong>
+          <small>{{ user.role }}</small>
+        </div>
+        <span class="avatar">{{ user.name.charAt(0) }}</span>
+      </div>
+      <button type="button" class="logout-btn" @click="keluar">
+        <AppIcon name="logout" :size="16" />
         <span>Keluar</span>
       </button>
     </div>
@@ -37,78 +71,114 @@ function keluar() {
 
 <style scoped>
 .topbar {
-  height: var(--topbar-height);
+  min-height: var(--topbar-height);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  padding: 10px var(--space-5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.left {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: 0 var(--space-5);
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-  position: sticky;
-  top: 0;
-  z-index: 20;
+}
+.title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.title-group h1 {
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  margin: 0;
+  line-height: 1.2;
+}
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+.crumb-link {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+.crumb-link:hover {
+  text-decoration: underline;
+}
+.crumb-current {
+  color: var(--color-text-muted);
+}
+.sep {
+  opacity: 0.6;
 }
 .menu-btn {
   display: none;
-  border: 0;
-  background: none;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 6px;
   cursor: pointer;
-  color: var(--color-text);
 }
-.title {
-  font-size: var(--font-size-md);
-  font-weight: 600;
-  color: var(--color-text-muted);
-}
-.user {
-  margin-left: auto;
+.right {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
+}
+.user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 .user-info {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  line-height: 1.3;
+  text-align: right;
+  line-height: 1.2;
+}
+.user-info strong {
+  display: block;
+  font-size: var(--font-size-xs);
+}
+.user-info small {
+  font-size: 11px;
+  color: var(--color-text-muted);
 }
 .avatar {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   background: var(--color-primary-soft);
   color: var(--color-primary);
   display: grid;
   place-items: center;
+  font-size: var(--font-size-xs);
   font-weight: 700;
 }
-.logout {
-  display: flex;
+.logout-btn {
+  display: inline-flex;
   align-items: center;
   gap: 6px;
+  background: transparent;
   border: 1px solid var(--color-border);
-  background: var(--color-surface);
   border-radius: var(--radius-md);
-  padding: 6px 10px;
+  padding: 6px 12px;
+  font-size: var(--font-size-xs);
   cursor: pointer;
-  color: var(--color-text-muted);
 }
-.logout:hover {
-  color: var(--color-danger);
-  border-color: var(--color-danger);
+.logout-btn:hover {
+  background: var(--color-bg);
 }
 @media (max-width: 960px) {
   .menu-btn {
-    display: block;
+    display: inline-flex;
   }
 }
-@media (max-width: 600px) {
-  .user-info,
-  .logout span {
+@media (max-width: 560px) {
+  .user-info {
     display: none;
-  }
-  .topbar {
-    padding: 0 var(--space-4);
   }
 }
 </style>
