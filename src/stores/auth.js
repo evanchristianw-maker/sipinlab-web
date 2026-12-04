@@ -1,4 +1,4 @@
-// src/stores/auth.js
+// sipinlab-web/src/stores/auth.js
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import * as authService from '@/services/authService'
@@ -10,6 +10,16 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isLoggedIn = computed(() => Boolean(token.value))
   const isAdmin = computed(() => user.value?.role === 'admin')
+
+  const inisial = computed(() => {
+    const nama = (user.value?.name || '').trim()
+    if (!nama) return ''
+    const bagian = nama.split(/\s+/).filter(Boolean)
+    if (bagian.length >= 2) {
+      return (bagian[0][0] + bagian[1][0]).toUpperCase()
+    }
+    return nama.slice(0, 2).toUpperCase()
+  })
 
   async function login(email, password) {
     const hasil = await authService.login(email, password)
@@ -31,5 +41,5 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { token, user, isLoggedIn, isAdmin, login, logout }
+  return { token, user, isLoggedIn, isAdmin, inisial, login, logout }
 })

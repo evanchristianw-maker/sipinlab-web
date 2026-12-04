@@ -60,7 +60,7 @@ async function keluar() {
           <strong>{{ auth.user.name }}</strong>
           <small>{{ auth.user.role }}</small>
         </div>
-        <span class="avatar">{{ auth.user.name.charAt(0).toUpperCase() }}</span>
+        <span class="avatar">{{ auth.inisial || '?' }}</span>
       </div>
       <button type="button" class="logout-btn" @click="keluar">
         <AppIcon name="logout" :size="16" />
