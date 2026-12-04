@@ -1,6 +1,8 @@
+<!-- sipinlab-web/src/components/layout/AppTopbar.vue -->
 <script setup>
 import { computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 import AppIcon from '@/components/base/AppIcon.vue'
 
 defineProps({
@@ -8,11 +10,9 @@ defineProps({
 })
 defineEmits(['toggle-menu'])
 
+const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
-
-// Sementara memakai data tetap. Pada Modul 6 diganti data dari store Pinia.
-const user = { name: 'Admin Laboratorium', role: 'admin' }
 
 const breadcrumbs = computed(() => {
   const matched = route.matched
@@ -28,7 +28,8 @@ const breadcrumbs = computed(() => {
   return matched
 })
 
-function keluar() {
+async function keluar() {
+  await auth.logout()
   router.push({ name: 'login' })
 }
 </script>
@@ -54,12 +55,12 @@ function keluar() {
     </div>
 
     <div class="right">
-      <div class="user">
+      <div v-if="auth.user" class="user">
         <div class="user-info">
-          <strong>{{ user.name }}</strong>
-          <small>{{ user.role }}</small>
+          <strong>{{ auth.user.name }}</strong>
+          <small>{{ auth.user.role }}</small>
         </div>
-        <span class="avatar">{{ user.name.charAt(0) }}</span>
+        <span class="avatar">{{ auth.user.name.charAt(0).toUpperCase() }}</span>
       </div>
       <button type="button" class="logout-btn" @click="keluar">
         <AppIcon name="logout" :size="16" />

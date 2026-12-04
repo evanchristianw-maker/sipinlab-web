@@ -1,16 +1,38 @@
+<!-- sipinlab-web/src/views/LoginView.vue -->
 <script setup>
-import { reactive } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { pesanGalat } from '@/utils/errors'
+import AlertMessage from '@/components/base/AlertMessage.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import logo from '@/assets/logo.svg'
 
+const auth = useAuthStore()
 const router = useRouter()
-const form = reactive({ email: '', password: '' })
+const route = useRoute()
 
-// Modul 5: langsung pindah ke dasbor. Modul 6: diganti pemanggilan API login.
-function masuk() {
-  router.push({ name: 'dashboard' })
+const form = reactive({ email: '', password: '' })
+const loading = ref(false)
+const error = ref('')
+
+const infoSesi = computed(() =>
+  route.query.sesi === 'habis' ? 'Sesi Anda telah berakhir. Silakan masuk kembali.' : '',
+)
+
+async function masuk() {
+  error.value = ''
+  loading.value = true
+  try {
+    await auth.login(form.email, form.password)
+    const tujuan = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
+    router.push(tujuan)
+  } catch (e) {
+    error.value = pesanGalat(e)
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 
@@ -32,6 +54,9 @@ function masuk() {
         <h2>Masuk</h2>
         <p class="text-muted">Gunakan akun petugas laboratorium Anda.</p>
 
+        <AlertMessage v-if="infoSesi" type="warning" :message="infoSesi" />
+        <AlertMessage :message="error" />
+
         <BaseInput
           v-model="form.email"
           label="Surel"
@@ -47,7 +72,7 @@ function masuk() {
           required
         />
 
-        <BaseButton type="submit" block>Masuk</BaseButton>
+        <BaseButton type="submit" :loading="loading" block>Masuk</BaseButton>
 
         <p class="demo">Akun latihan: <code>admin@sipinlab.test</code> / <code>password</code></p>
       </form>

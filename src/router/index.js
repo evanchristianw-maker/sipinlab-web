@@ -1,12 +1,20 @@
+// sipinlab-web/src/router/index.js
 import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 import AppLayout from '@/layouts/AppLayout.vue'
 import LoginView from '@/views/LoginView.vue'
 
 const routes = [
-  { path: '/login', name: 'login', component: LoginView, meta: { title: 'Masuk' } },
+  {
+    path: '/login',
+    name: 'login',
+    component: LoginView,
+    meta: { title: 'Masuk', guestOnly: true },
+  },
   {
     path: '/',
     component: AppLayout,
+    meta: { requiresAuth: true },
     children: [
       {
         path: '',
@@ -24,32 +32,26 @@ const routes = [
         path: 'alat/tambah',
         name: 'alat-tambah',
         component: () => import('@/views/alat/AlatFormView.vue'),
-        meta: { title: 'Tambah Alat' },
+        meta: { title: 'Tambah Alat', requiresAdmin: true },
       },
       {
         path: 'alat/:id/ubah',
         name: 'alat-ubah',
         component: () => import('@/views/alat/AlatFormView.vue'),
         props: true,
-        meta: { title: 'Ubah Alat' },
+        meta: { title: 'Ubah Alat', requiresAdmin: true },
       },
       {
         path: 'kategori',
         name: 'kategori',
         component: () => import('@/views/KategoriView.vue'),
-        meta: { title: 'Kategori' },
+        meta: { title: 'Kategori', requiresAdmin: true },
       },
       {
         path: 'peminjaman',
         name: 'peminjaman',
         component: () => import('@/views/peminjaman/PeminjamanListView.vue'),
         meta: { title: 'Peminjaman' },
-      },
-      {
-        path: 'peminjaman/tambah',
-        name: 'peminjaman-tambah',
-        component: () => import('@/views/peminjaman/PeminjamanFormView.vue'),
-        meta: { title: 'Catat Peminjaman' },
       },
       {
         path: 'peminjaman/tambah',
@@ -77,6 +79,25 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
   scrollBehavior: () => ({ top: 0 }),
+})
+
+router.beforeEach((to) => {
+  const auth = useAuthStore()
+
+  // 1. Belum masuk tetapi membuka halaman yang wajib autentikasi
+  if (to.matched.some((record) => record.meta.requiresAuth) && !auth.isLoggedIn) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+
+  // 2. Sudah masuk tetapi membuka halaman khusus tamu (/login)
+  if (to.matched.some((record) => record.meta.guestOnly) && auth.isLoggedIn) {
+    return { name: 'dashboard' }
+  }
+
+  // 3. Halaman khusus admin diakses oleh pengguna biasa
+  if (to.matched.some((record) => record.meta.requiresAdmin) && !auth.isAdmin) {
+    return { name: 'dashboard' }
+  }
 })
 
 router.afterEach((to) => {
