@@ -45,7 +45,7 @@ const routes = [
         path: 'kategori',
         name: 'kategori',
         component: () => import('@/views/KategoriView.vue'),
-        meta: { title: 'Kategori', requiresAdmin: true },
+        meta: { title: 'Kategori'},
       },
       {
         path: 'peminjaman',

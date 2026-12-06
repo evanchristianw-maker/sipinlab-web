@@ -2,7 +2,9 @@
 <script setup>
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getAlat } from '@/services/alatService'
+import { useAuthStore } from '@/stores/auth'
+import { useToastStore } from '@/stores/toast'
+import { deleteAlat, getAlat } from '@/services/alatService'
 import { getKategori } from '@/services/kategoriService'
 import { pesanGalat } from '@/utils/errors'
 import AppIcon from '@/components/base/AppIcon.vue'
@@ -16,20 +18,22 @@ import AlertMessage from '@/components/base/AlertMessage.vue'
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
+const toast = useToastStore()
 const daftarAlat = ref([])
 const meta = ref({ current_page: 1, last_page: 1, total: 0 })
 const opsiKategori = ref([])
 const loading = ref(false)
 const galat = ref('')
 
-// Tugas Mandiri 1: Opsi filter kondisi
+// Tugas Mandiri 1 (Modul 7): Opsi filter kondisi
 const opsiKondisi = [
   { value: 'baik', label: 'Baik' },
   { value: 'rusak_ringan', label: 'Rusak Ringan' },
   { value: 'rusak_berat', label: 'Rusak Berat' },
 ]
 
-// Tugas Mandiri 3: Baca state awal dari URL query agar bertahan setelah reload
+// Tugas Mandiri 3 (Modul 7): Baca state awal dari URL query agar bertahan setelah reload
 const filter = reactive({
   search: route.query.search || '',
   kategori_id: route.query.kategori_id ? Number(route.query.kategori_id) : '',
@@ -94,6 +98,18 @@ function gantiHalaman(halaman) {
   muatAlat()
 }
 
+// Langkah 8.3: hapus alat (tombol hanya tampil untuk admin)
+async function hapus(alat) {
+  if (!confirm(`Hapus alat "${alat.nama}"?`)) return
+  try {
+    const hasil = await deleteAlat(alat.id)
+    toast.success(hasil.message)
+    muatAlat()
+  } catch (error) {
+    toast.error(pesanGalat(error))
+  }
+}
+
 onMounted(() => {
   muatAlat()
   muatKategori()
@@ -131,6 +147,7 @@ onMounted(() => {
               <th>Lokasi</th>
               <th class="text-right">Tersedia</th>
               <th>Kondisi</th>
+              <th class="text-right">Aksi</th>
             </tr>
           </thead>
           <tbody :class="{ memuat: loading }">
@@ -143,13 +160,23 @@ onMounted(() => {
               <td>{{ alat.kategori?.nama }}</td>
               <td>{{ alat.lokasi }}</td>
               <td class="text-right">
-                <!-- Tugas Mandiri 2: Beri warna merah jika jumlah_tersedia bernilai 0 -->
+                <!-- Tugas Mandiri 2 (Modul 7): merah jika jumlah_tersedia bernilai 0 -->
                 <strong :class="{ 'stok-habis': Number(alat.jumlah_tersedia) === 0 }">
                   {{ alat.jumlah_tersedia }}
                 </strong>
                 <span class="text-muted"> / {{ alat.jumlah_total }}</span>
               </td>
               <td><StatusBadge :value="alat.kondisi" /></td>
+              <td>
+                <div class="actions">
+                  <BaseButton variant="secondary" size="sm" @click="router.push(`/alat/${alat.id}/ubah`)">
+                    <AppIcon name="edit" :size="16" /> Ubah
+                  </BaseButton>
+                  <BaseButton v-if="auth.isAdmin" variant="danger" size="sm" @click="hapus(alat)">
+                    <AppIcon name="trash" :size="16" /> Hapus
+                  </BaseButton>
+                </div>
+              </td>
             </tr>
           </tbody>
         </table>
