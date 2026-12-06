@@ -1,7 +1,7 @@
-<!-- src/views/alat/AlatListView.vue (versi Modul 7) -->
+<!-- src/views/alat/AlatListView.vue -->
 <script setup>
 import { onMounted, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { getAlat } from '@/services/alatService'
 import { getKategori } from '@/services/kategoriService'
 import { pesanGalat } from '@/utils/errors'
@@ -14,6 +14,7 @@ import PaginationBar from '@/components/base/PaginationBar.vue'
 import EmptyState from '@/components/base/EmptyState.vue'
 import AlertMessage from '@/components/base/AlertMessage.vue'
 
+const route = useRoute()
 const router = useRouter()
 const daftarAlat = ref([])
 const meta = ref({ current_page: 1, last_page: 1, total: 0 })
@@ -21,12 +22,36 @@ const opsiKategori = ref([])
 const loading = ref(false)
 const galat = ref('')
 
-// Parameter pencarian yang dikirim ke API
-const filter = reactive({ search: '', kategori_id: '', page: 1 })
+// Tugas Mandiri 1: Opsi filter kondisi
+const opsiKondisi = [
+  { value: 'baik', label: 'Baik' },
+  { value: 'rusak_ringan', label: 'Rusak Ringan' },
+  { value: 'rusak_berat', label: 'Rusak Berat' },
+]
+
+// Tugas Mandiri 3: Baca state awal dari URL query agar bertahan setelah reload
+const filter = reactive({
+  search: route.query.search || '',
+  kategori_id: route.query.kategori_id ? Number(route.query.kategori_id) : '',
+  kondisi: route.query.kondisi || '',
+  page: Number(route.query.page) || 1,
+})
+
+// Sinkronkan filter aktif ke URL tanpa menambah riwayat browser baru
+function sinkronUrl() {
+  const query = {}
+  if (filter.search) query.search = filter.search
+  if (filter.kategori_id) query.kategori_id = String(filter.kategori_id)
+  if (filter.kondisi) query.kondisi = filter.kondisi
+  if (filter.page > 1) query.page = String(filter.page)
+
+  router.replace({ query })
+}
 
 async function muatAlat() {
   loading.value = true
   galat.value = ''
+  sinkronUrl()
   try {
     const hasil = await getAlat({ ...filter, per_page: 8 })
     daftarAlat.value = hasil.data
@@ -57,7 +82,7 @@ watch(
 )
 
 watch(
-  () => filter.kategori_id,
+  () => [filter.kategori_id, filter.kondisi],
   () => {
     filter.page = 1
     muatAlat()
@@ -91,6 +116,7 @@ onMounted(() => {
       <div class="toolbar">
         <BaseInput v-model="filter.search" placeholder="Cari nama, kode, atau merek…" />
         <BaseSelect v-model="filter.kategori_id" :options="opsiKategori" placeholder="Semua kategori" />
+        <BaseSelect v-model="filter.kondisi" :options="opsiKondisi" placeholder="Semua kondisi" />
       </div>
 
       <AlertMessage :message="galat" />
@@ -117,7 +143,10 @@ onMounted(() => {
               <td>{{ alat.kategori?.nama }}</td>
               <td>{{ alat.lokasi }}</td>
               <td class="text-right">
-                <strong>{{ alat.jumlah_tersedia }}</strong>
+                <!-- Tugas Mandiri 2: Beri warna merah jika jumlah_tersedia bernilai 0 -->
+                <strong :class="{ 'stok-habis': Number(alat.jumlah_tersedia) === 0 }">
+                  {{ alat.jumlah_tersedia }}
+                </strong>
                 <span class="text-muted"> / {{ alat.jumlah_total }}</span>
               </td>
               <td><StatusBadge :value="alat.kondisi" /></td>
@@ -128,7 +157,7 @@ onMounted(() => {
 
       <EmptyState
         v-if="!loading && !galat && daftarAlat.length === 0"
-        message="Coba ubah kata kunci atau filter kategori."
+        message="Coba ubah kata kunci atau filter yang dipilih."
       />
       <PaginationBar :meta="meta" @change="gantiHalaman" />
     </section>
@@ -137,5 +166,6 @@ onMounted(() => {
 
 <style scoped>
 .memuat { opacity: 0.5; }
+.stok-habis { color: var(--color-danger, #dc2626); }
 code { font-size: var(--font-size-xs); background: var(--color-bg); padding: 2px 6px; border-radius: var(--radius-sm); }
 </style>
