@@ -32,11 +32,29 @@ export default defineConfig({
             purpose: 'maskable',
           },
         ],
+        shortcuts: [
+          {
+            name: 'Catat Peminjaman',
+            short_name: 'Peminjaman',
+            url: '/peminjaman/tambah',
+            icons: [{ src: 'pwa-96x96.png', sizes: '96x96', type: 'image/png' }],
+          },
+        ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
         runtimeCaching: [
+          {
+            urlPattern: ({ url, request }) =>
+              url.pathname.startsWith('/api/kategori') && request.method === 'GET',
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'sipinlab-api',
+              expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
           {
             urlPattern: ({ url, request }) =>
               url.pathname.startsWith('/api/') && request.method === 'GET',

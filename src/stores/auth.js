@@ -38,6 +38,7 @@ export const useAuthStore = defineStore('auth', () => {
       user.value = null
       localStorage.removeItem('sipinlab_token')
       localStorage.removeItem('sipinlab_user')
+      await caches.delete('sipinlab-api')
     }
   }
 
