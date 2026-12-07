@@ -1,8 +1,9 @@
 <!-- src/views/alat/AlatFormView.vue -->
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { useToastStore } from '@/stores/toast'
+import { useConfirmStore } from '@/stores/confirm'
 import { createAlat, getAlatById, updateAlat } from '@/services/alatService'
 import { getKategori } from '@/services/kategoriService'
 import { galatValidasi, pesanGalat } from '@/utils/errors'
@@ -16,6 +17,7 @@ import AlertMessage from '@/components/base/AlertMessage.vue'
 const props = defineProps({ id: { type: String, default: null } })
 const router = useRouter()
 const toast = useToastStore()
+const dialog = useConfirmStore()
 const modeUbah = computed(() => Boolean(props.id))
 
 const form = reactive({
@@ -27,6 +29,13 @@ const galat = ref('')
 const opsiKategori = ref([])
 const menyimpan = ref(false)
 const infoStok = ref('')
+
+// Tugas Mandiri 3: Pelacakan status perubahan formulir
+const snapshotAwal = ref(JSON.stringify(form))
+const sudahDisimpan = ref(false)
+const adaPerubahan = computed(
+  () => !sudahDisimpan.value && JSON.stringify(form) !== snapshotAwal.value,
+)
 
 // Validasi sisi klien: cegah kiriman yang jelas salah sebelum ke server
 function validasiKlien() {
@@ -46,6 +55,7 @@ async function simpan() {
   try {
     const payload = { ...form, jumlah_total: Number(form.jumlah_total) }
     const hasil = modeUbah.value ? await updateAlat(props.id, payload) : await createAlat(payload)
+    sudahDisimpan.value = true
     toast.success(hasil.message)
     router.push({ name: 'alat' })
   } catch (error) {
@@ -57,7 +67,28 @@ async function simpan() {
   }
 }
 
+// Tugas Mandiri 3: Cegah perpindahan rute jika ada perubahan belum disimpan
+onBeforeRouteLeave(async () => {
+  if (!adaPerubahan.value) return true
+
+  const lanjutKeluar = await dialog.konfirmasi({
+    judul: 'Perubahan belum disimpan',
+    pesan: 'Data formulir telah diubah dan belum disimpan. Yakin ingin meninggalkan halaman ini?',
+    teksOk: 'Tinggalkan',
+    bahaya: true,
+  })
+  return lanjutKeluar
+})
+
+// Pengaman tambahan jika pengguna menutup atau me-reload tab browser
+function cegahTutupTab(event) {
+  if (!adaPerubahan.value) return
+  event.preventDefault()
+  event.returnValue = ''
+}
+
 onMounted(async () => {
+  window.addEventListener('beforeunload', cegahTutupTab)
   try {
     const kategori = await getKategori()
     opsiKategori.value = kategori.map((k) => ({ value: k.id, label: k.nama }))
@@ -77,9 +108,15 @@ onMounted(async () => {
       const dipinjam = alat.jumlah_total - alat.jumlah_tersedia
       infoStok.value = `${alat.jumlah_tersedia} unit tersedia, ${dipinjam} unit sedang dipinjam.`
     }
+    // Simpan kondisi awal formulir setelah data API selesai dimuat
+    snapshotAwal.value = JSON.stringify(form)
   } catch (error) {
     galat.value = pesanGalat(error)
   }
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', cegahTutupTab)
 })
 </script>
 
@@ -109,7 +146,7 @@ onMounted(async () => {
           placeholder="Catatan tambahan (opsional)" :error="errors.keterangan" />
       </div>
       <div class="form-actions">
-        <BaseButton variant="secondary" @click="router.back()">Batal</BaseButton>
+        <BaseButton type="button" variant="secondary" @click="router.back()">Batal</BaseButton>
         <BaseButton type="submit" :loading="menyimpan">Simpan</BaseButton>
       </div>
     </form>

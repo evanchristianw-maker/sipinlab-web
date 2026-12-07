@@ -1,4 +1,4 @@
-// sipinlab-web/src/router/index.js
+// src/router/index.js
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import AppLayout from '@/layouts/AppLayout.vue'
@@ -35,6 +35,13 @@ const routes = [
         meta: { title: 'Tambah Alat', requiresAdmin: true },
       },
       {
+        path: 'alat/:id',
+        name: 'alat-detail',
+        component: () => import('@/views/alat/AlatDetailView.vue'),
+        props: true,
+        meta: { title: 'Detail Alat' },
+      },
+      {
         path: 'alat/:id/ubah',
         name: 'alat-ubah',
         component: () => import('@/views/alat/AlatFormView.vue'),
@@ -45,7 +52,7 @@ const routes = [
         path: 'kategori',
         name: 'kategori',
         component: () => import('@/views/KategoriView.vue'),
-        meta: { title: 'Kategori'},
+        meta: { title: 'Kategori' },
       },
       {
         path: 'peminjaman',

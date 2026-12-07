@@ -3,6 +3,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
+import { useConfirmStore } from '@/stores/confirm'
 import { createKategori, deleteKategori, getKategori, updateKategori } from '@/services/kategoriService'
 import { galatValidasi, pesanGalat } from '@/utils/errors'
 import AppIcon from '@/components/base/AppIcon.vue'
@@ -12,6 +13,7 @@ import AlertMessage from '@/components/base/AlertMessage.vue'
 
 const auth = useAuthStore()
 const toast = useToastStore()
+const dialog = useConfirmStore()
 const daftar = ref([])
 const loading = ref(true)
 const galat = ref('')
@@ -59,8 +61,15 @@ async function simpan() {
   }
 }
 
+// Tugas Mandiri 1 (Modul 8): hapus kategori dengan ConfirmDialog
 async function hapus(k) {
-  if (!confirm(`Hapus kategori "${k.nama}"?`)) return
+  const ya = await dialog.konfirmasi({
+    judul: 'Hapus kategori?',
+    pesan: `Kategori "${k.nama}" akan dihapus permanen.`,
+    teksOk: 'Hapus',
+    bahaya: true,
+  })
+  if (!ya) return
   try {
     const hasil = await deleteKategori(k.id)
     toast.success(hasil.message)

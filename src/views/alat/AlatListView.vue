@@ -4,6 +4,7 @@ import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
+import { useConfirmStore } from '@/stores/confirm'
 import { deleteAlat, getAlat } from '@/services/alatService'
 import { getKategori } from '@/services/kategoriService'
 import { pesanGalat } from '@/utils/errors'
@@ -20,6 +21,7 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const toast = useToastStore()
+const dialog = useConfirmStore()
 const daftarAlat = ref([])
 const meta = ref({ current_page: 1, last_page: 1, total: 0 })
 const opsiKategori = ref([])
@@ -98,9 +100,15 @@ function gantiHalaman(halaman) {
   muatAlat()
 }
 
-// Langkah 8.3: hapus alat (tombol hanya tampil untuk admin)
+// Langkah 8.3 + Tugas Mandiri 1 (Modul 8): hapus alat dengan ConfirmDialog
 async function hapus(alat) {
-  if (!confirm(`Hapus alat "${alat.nama}"?`)) return
+  const ya = await dialog.konfirmasi({
+    judul: 'Hapus alat?',
+    pesan: `Alat "${alat.nama}" akan dihapus permanen.`,
+    teksOk: 'Hapus',
+    bahaya: true,
+  })
+  if (!ya) return
   try {
     const hasil = await deleteAlat(alat.id)
     toast.success(hasil.message)
@@ -123,7 +131,7 @@ onMounted(() => {
         <h1>Data Alat</h1>
         <p>Kelola inventaris alat laboratorium.</p>
       </div>
-      <BaseButton @click="router.push('/alat/tambah')">
+      <BaseButton v-if="auth.isAdmin" @click="router.push('/alat/tambah')">
         <AppIcon name="plus" :size="18" /> Tambah Alat
       </BaseButton>
     </div>
@@ -154,7 +162,9 @@ onMounted(() => {
             <tr v-for="alat in daftarAlat" :key="alat.id">
               <td><code>{{ alat.kode }}</code></td>
               <td>
-                <strong>{{ alat.nama }}</strong>
+                <RouterLink :to="`/alat/${alat.id}`" class="link-alat">
+                  <strong>{{ alat.nama }}</strong>
+                </RouterLink>
                 <div class="text-muted">{{ alat.merek }}</div>
               </td>
               <td>{{ alat.kategori?.nama }}</td>
@@ -169,7 +179,10 @@ onMounted(() => {
               <td><StatusBadge :value="alat.kondisi" /></td>
               <td>
                 <div class="actions">
-                  <BaseButton variant="secondary" size="sm" @click="router.push(`/alat/${alat.id}/ubah`)">
+                  <BaseButton variant="secondary" size="sm" @click="router.push(`/alat/${alat.id}`)">
+                    Detail
+                  </BaseButton>
+                  <BaseButton v-if="auth.isAdmin" variant="secondary" size="sm" @click="router.push(`/alat/${alat.id}/ubah`)">
                     <AppIcon name="edit" :size="16" /> Ubah
                   </BaseButton>
                   <BaseButton v-if="auth.isAdmin" variant="danger" size="sm" @click="hapus(alat)">
@@ -194,5 +207,13 @@ onMounted(() => {
 <style scoped>
 .memuat { opacity: 0.5; }
 .stok-habis { color: var(--color-danger, #dc2626); }
+.link-alat {
+  color: inherit;
+  text-decoration: none;
+}
+.link-alat:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
 code { font-size: var(--font-size-xs); background: var(--color-bg); padding: 2px 6px; border-radius: var(--radius-sm); }
 </style>
