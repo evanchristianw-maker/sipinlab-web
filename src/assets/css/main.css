@@ -1,3 +1,25 @@
 @import '@fontsource-variable/plus-jakarta-sans';
 @import './tokens.css';
 @import './base.css';
+@media print {
+  aside,
+  nav,
+  header,
+  .sidebar,
+  .topbar,
+  .app-sidebar,
+  .app-header,
+  .no-print {
+    display: none !important;
+  }
+  main,
+  .main-content,
+  .app-main {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}
