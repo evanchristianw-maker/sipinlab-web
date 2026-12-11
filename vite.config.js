@@ -1,20 +1,20 @@
+// vite.config.js
 import { fileURLToPath, URL } from 'node:url'
-
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [
     vue(),
     vueDevTools(),
     VitePWA({
+      // 'prompt' = tampilkan tawaran "Muat ulang" ketika ada versi baru
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'SIPINLAB - Peminjaman Alat Laboratorium',
+        name: 'SIPINLAB – Peminjaman Alat Laboratorium',
         short_name: 'SIPINLAB',
         description: 'Sistem Informasi Peminjaman Alat Laboratorium',
         lang: 'id',
@@ -25,37 +25,17 @@ export default defineConfig({
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
-          {
-            src: 'pwa-maskable-512x512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'maskable',
-          },
-        ],
-        shortcuts: [
-          {
-            name: 'Catat Peminjaman',
-            short_name: 'Peminjaman',
-            url: '/peminjaman/tambah',
-            icons: [{ src: 'pwa-96x96.png', sizes: '96x96', type: 'image/png' }],
-          },
+          { src: 'pwa-maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
+        // Semua aset hasil build disimpan di tembolok (precache)
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Rute SPA (/alat, /peminjaman, ...) tetap terbuka saat luring
         navigateFallback: '/index.html',
         runtimeCaching: [
           {
-            urlPattern: ({ url, request }) =>
-              url.pathname.startsWith('/api/kategori') && request.method === 'GET',
-            handler: 'StaleWhileRevalidate',
-            options: {
-              cacheName: 'sipinlab-api',
-              expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
+            // Permintaan GET ke API: coba jaringan dulu, bila gagal pakai tembolok
             urlPattern: ({ url, request }) =>
               url.pathname.startsWith('/api/') && request.method === 'GET',
             handler: 'NetworkFirst',
@@ -68,7 +48,10 @@ export default defineConfig({
           },
         ],
       },
-      devOptions: { enabled: false },
+      devOptions: {
+        // Ubah menjadi true bila ingin mencoba PWA saat "npm run dev"
+        enabled: false,
+      },
     }),
   ],
   resolve: {
