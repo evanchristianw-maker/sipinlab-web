@@ -1,44 +1,22 @@
-# sipinlab-web
+# SIPINLAB Web (Frontend)
 
-This template should help get you started developing with Vue 3 in Vite.
+Aplikasi web progresif (PWA) berbasis Vue 3 dan Vite untuk sistem informasi peminjaman peralatan laboratorium.
 
-## Recommended IDE Setup
+## Demo Produksi
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+- **Aplikasi Web (Frontend):** https://sipinlab-web.vercel.app
+- **REST API (Backend):** https://sipinlab-api-one.vercel.app/api
+- **Akun Uji Admin:** `admin@sipinlab.test` / `password`
 
-## Recommended Browser Setup
+## Cara Menjalankan di Komputer Lokal
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
-
-```sh
-npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
-npm run dev
-```
-
-### Compile and Minify for Production
-
-```sh
-npm run build
-```
-
-### Lint with [ESLint](https://eslint.org/)
-
-```sh
-npm run lint
-```
+1. Salin berkas konfigurasi lingkungan:
+   ```bash
+   cp .env.example .env
+   ```
+2. Sesuaikan `VITE_API_URL` pada berkas `.env` (arah ke API lokal `http://127.0.0.1:8000/api` atau produksi `https://sipinlab-api-one.vercel.app/api`).
+3. Pasang dependensi dan jalankan server pengembangan:
+   ```bash
+   npm install
+   npm run dev
+   ```
